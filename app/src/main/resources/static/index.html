@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Link Shortener</title>
+    <style>
+        body { 
+            font-family: sans-serif; 
+            max-width: 1000px; 
+            margin: 40px auto; 
+            padding: 20px; 
+            line-height: 1.6; 
+        }
+        section { 
+            border: 1px solid #ddd; 
+            padding: 15px; 
+            margin-bottom: 20px; 
+            border-radius: 8px; 
+        }
+        input { 
+            display: block; 
+            width: 100%; 
+            margin: 10px 0; 
+            padding: 8px; 
+            box-sizing: border-box; 
+        }
+        button { 
+            background: #007bff; 
+            color: white; 
+            border: none; 
+            padding: 10px 15px; 
+            cursor: pointer; 
+            border-radius: 4px; 
+        }
+        .hidden { 
+            display: none; 
+        }
+        #result { 
+            color: green; 
+            font-weight: bold; 
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Link shortener</h2>
+
+    <section id="auth-section">
+        <h3>Login / Register</h3>
+        <input type="text" id="username" placeholder="User name">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="login()">Login</button>
+        <button onclick="register()" style="background: #28a745;">Register</button>
+    </section>
+
+    <section id="main-section" class="hidden">
+        <p>Hello, <span id="user-display"></span>! <button onclick="logout()" style="padding: 2px 5px; font-size: 12px;">Exit</button></p>
+        <h3>Shorten a link</h3>
+        <input type="text" id="longUrl" placeholder="Paste your link (https://...)">
+        <button onclick="shorten()">Shorten</button>
+        <p id="result"></p>
+
+        <hr>
+        <h3>Your links</h3>
+        <table style="text-align: center;">
+            <thead>
+                <tr>
+                    <th>Original</th>
+                    <th>Shortened</th>
+                    <th>Created</th>
+                    <th>Usage</th>
+                    <th>Valid till</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="links-list">
+                </tbody>
+        </table>
+
+    </section>
+
+    <script src="app.js"></script>
+</body>
+</html>
