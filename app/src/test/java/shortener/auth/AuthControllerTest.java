@@ -41,7 +41,7 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.error").value("ok"));
+                .andExpect(jsonPath("$.status").value("ok"));
     }
 
     @Test
@@ -55,7 +55,7 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.error").value("ok"))
+                .andExpect(jsonPath("$.status").value("ok"))
                 .andExpect(jsonPath("$.authToken").value("token123"));
     }
 }

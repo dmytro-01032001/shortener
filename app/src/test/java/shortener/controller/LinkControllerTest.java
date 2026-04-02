@@ -8,6 +8,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+
+import shortener.controller.dto.Status;
 import shortener.controller.dto.create.CreateLinkRequest;
 import shortener.controller.dto.create.CreateLinkResponse;
 import shortener.controller.dto.get.GetUserLinksResponse;
@@ -75,7 +77,7 @@ class LinkControllerTest {
         GetUserLinksResponse response = new GetUserLinksResponse();
         response.setUserLinks(List.of());
         
-        when(linkService.getUserLinks(userId)).thenReturn(response);
+        when(linkService.getUserLinks(userId, false)).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/links")
                         .with(user(testUser)))
@@ -118,23 +120,19 @@ class LinkControllerTest {
         link.setUsage(0);
 
         UpdateLinkResponse response = new UpdateLinkResponse();
-        response.setError(UpdateLinkResponse.Error.ok);
+        response.setStatus(Status.ok);
         response.setUpdatedLink(link);
 
-        // Налаштовуємо мок сервісу
-        // Важливо: використовуємо eq(userId) для першого аргументу та any() для об'єкта запиту
-        when(linkService.update(eq(userId), any(UpdateLinkRequest.class))).thenReturn(response);
+        when(linkService.update(eq(userId), eq(1L), any(UpdateLinkRequest.class))).thenReturn(response);
 
-        // 2. Act & Assert
-        mockMvc.perform(patch("/api/v1/links")
+        mockMvc.perform(patch("/api/v1/links/1" )
                         .with(user(testUser))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.error").value(UpdateLinkResponse.Error.ok.toString()));
+                .andExpect(jsonPath("$.status").value(Status.ok.toString()));
                 
-        // Перевіряємо, чи викликався сервіс з правильними параметрами
-        verify(linkService).update(eq(userId), any(UpdateLinkRequest.class));
+        verify(linkService).update(eq(userId), eq(1L), any(UpdateLinkRequest.class));
     }
 }

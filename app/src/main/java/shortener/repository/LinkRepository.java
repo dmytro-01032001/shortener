@@ -19,6 +19,10 @@ public interface LinkRepository extends JpaRepository<Link, Long> {
            value = "SELECT * FROM links l WHERE l.user_id = :id and l.expires_at > CURRENT_TIMESTAMP")
     public List<Link> getUserLinks(String id);
 
+    @Query(nativeQuery = true,
+       value = "SELECT * FROM links l WHERE l.user_id = :id")
+       public List<Link> getAllUserLinks(String id);
+
     @Modifying
     @Transactional
     @Query("DELETE FROM Link l WHERE l.expiresAt <= :now")

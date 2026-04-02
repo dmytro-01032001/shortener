@@ -6,6 +6,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import shortener.auth.dto.Status;
 import shortener.auth.dto.login.LoginRequest;
 import shortener.auth.dto.login.LoginResponse;
 import shortener.auth.dto.registration.RegistrationRequest;
@@ -41,14 +43,14 @@ class AuthServiceTest {
     void register_Success() {
         RegistrationRequest request = new RegistrationRequest();
         request.setName("newUser");
-        request.setPassword("pass123");
+        request.setPassword("pAss5678");
 
         when(userService.findByUsername("newUser")).thenReturn(null);
-        when(passwordEncoder.encode("pass123")).thenReturn("hashedPass");
+        when(passwordEncoder.encode("pAss5678")).thenReturn("hashedPass");
 
         RegistrationResponse response = authService.register(request);
 
-        assertEquals(RegistrationResponse.Error.ok, response.getError());
+        assertEquals(Status.ok, response.getStatus());
         verify(userService, times(1)).saveUser(any(User.class));
     }
 
@@ -61,7 +63,7 @@ class AuthServiceTest {
 
         RegistrationResponse response = authService.register(request);
 
-        assertEquals(RegistrationResponse.Error.userAlreadyExists, response.getError());
+        assertEquals(Status.userAlreadyExists, response.getStatus());
         verify(userService, never()).saveUser(any());
     }
 
@@ -69,17 +71,17 @@ class AuthServiceTest {
     void login_Success() {
         LoginRequest request = new LoginRequest();
         request.setName("user");
-        request.setPassword("pass");
+        request.setPassword("pAss5678");
 
         User user = User.builder().name("user").passwordHash("hashed").build();
 
         when(userService.findByUsername("user")).thenReturn(user);
-        when(passwordEncoder.matches("pass", "hashed")).thenReturn(true);
+        when(passwordEncoder.matches("pAss5678", "hashed")).thenReturn(true);
         when(jwtUtil.generateToken("user")).thenReturn("mock-token");
 
         LoginResponse response = authService.login(request);
 
-        assertEquals(LoginResponse.Error.ok, response.getError());
+        assertEquals(Status.ok, response.getStatus());
         assertEquals("mock-token", response.getAuthToken());
     }
 
@@ -87,16 +89,30 @@ class AuthServiceTest {
     void login_InvalidPassword() {
         LoginRequest request = new LoginRequest();
         request.setName("user");
-        request.setPassword("wrong");
+        request.setPassword("wrOng678");
 
         User user = User.builder().name("user").passwordHash("hashed").build();
 
         when(userService.findByUsername("user")).thenReturn(user);
-        when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
+        when(passwordEncoder.matches("wrOng678", "hashed")).thenReturn(false);
 
         LoginResponse response = authService.login(request);
 
-        assertEquals(LoginResponse.Error.invalidPassword, response.getError());
+        assertEquals(Status.invalidPassword, response.getStatus());
         assertNull(response.getAuthToken());
+    }
+
+    @Test
+    void register_InvalidPassword() {
+        RegistrationRequest request = new RegistrationRequest();
+        request.setName("newUser2");
+        request.setPassword("short");
+
+        when(userService.findByUsername("newUser")).thenReturn(null);
+
+        RegistrationResponse response = authService.register(request);
+
+        assertEquals(Status.invalidPassword, response.getStatus());
+        verify(userService, never()).saveUser(any());
     }
 }

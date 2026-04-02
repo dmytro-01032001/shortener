@@ -80,7 +80,7 @@ class LinkServiceTest {
 
         when(linkRepository.getUserLinks(testUser.getId())).thenReturn(List.of(link));
 
-        List<Link> result = linkService.getUserLinks(userId).getUserLinks();
+        List<Link> result = linkService.getUserLinks(userId, false).getUserLinks();
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getShortened()).isEqualTo("abc123");
@@ -102,7 +102,7 @@ class LinkServiceTest {
 
         when(linkRepository.findById(linkId)).thenReturn(Optional.of(existingLink));
 
-        linkService.update(userId, request);
+        linkService.update(userId, linkId, request);
 
         assertThat(existingLink.getOriginal()).isEqualTo("https://new-url.com");
         verify(linkRepository).save(existingLink);

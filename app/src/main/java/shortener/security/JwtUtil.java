@@ -3,12 +3,15 @@ package shortener.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.spec.SecretKeySpec;
+
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
@@ -23,8 +26,6 @@ public class JwtUtil {
             @Value("${jwt.secret}") String secretKey
     ) {
         this.SECRET_KEY = secretKey;
-        System.out.println("==================================");
-        System.out.println(this.SECRET_KEY);
     }
 
     public String generateToken(String username) {
@@ -55,7 +56,13 @@ public class JwtUtil {
     }
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parser().setSigningKey(SECRET_KEY.getBytes()).parseClaimsJws(token).getBody();
+        return Jwts.parser()
+            .verifyWith(
+                Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8))
+            )
+            .build()
+            .parseSignedClaims(token)
+            .getPayload();
     }
 
     private Boolean isTokenExpired(String token) {

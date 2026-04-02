@@ -42,7 +42,7 @@ class LinkRepositoryTest {
     @WithMockUser
     void testSaveAndRetrieve() {
         User user = new User();
-        user.setName("test_user");
+        user.setName("test_user1");
         user.setPasswordHash("password");
         user = userRepository.saveAndFlush(user);
 
@@ -64,7 +64,7 @@ class LinkRepositoryTest {
     @Test
     void shouldDeleteOnlyExpiredLinks() {
         User user = new User();
-        user.setName("test_user");
+        user.setName("test_user2");
         user.setPasswordHash("password");
         user = userRepository.saveAndFlush(user);
 

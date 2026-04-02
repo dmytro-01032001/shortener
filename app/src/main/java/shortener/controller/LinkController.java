@@ -26,13 +26,18 @@ public class LinkController {
     }
 
     @GetMapping
-    public GetUserLinksResponse getUserLinks(@AuthenticationPrincipal User user) {
-        return linkService.getUserLinks(user.getId());
+    public GetUserLinksResponse getUserLinks(
+        @AuthenticationPrincipal User user,
+        @RequestParam(name = "all", required = false, defaultValue = "false") boolean all) {
+        return linkService.getUserLinks(user.getId(), all);
     }
 
-    @PatchMapping
-    public UpdateLinkResponse update(@AuthenticationPrincipal User user, @RequestBody UpdateLinkRequest request) {
-        return linkService.update(user.getId(), request);
+    @PatchMapping("/{id}")
+    public UpdateLinkResponse update(
+        @AuthenticationPrincipal User user,
+        @PathVariable("id") Long id,
+        @RequestBody UpdateLinkRequest request) {
+        return linkService.update(user.getId(), id, request);
     }
 
     @DeleteMapping

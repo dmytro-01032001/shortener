@@ -1,5 +1,6 @@
 package shortener.controller.dto.update;
 
+import shortener.controller.dto.Status;
 import shortener.model.Link;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -11,23 +12,16 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UpdateLinkResponse {
-private Error error;
+    private Status status;
 
-private Link updatedLink;
+    private Link updatedLink;
 
-public enum Error {
-    ok,
-    insufficientPrivileges,
-    invalidLinkId,
-    invalidOriginalLink,
-}
+    public static UpdateLinkResponse success(Link updatedLink) {
+        return builder().status(Status.ok).updatedLink(updatedLink).build();
+    }
 
-public static UpdateLinkResponse success(Link updatedLink) {
-    return builder().error(Error.ok).updatedLink(updatedLink).build();
-}
-
-public static UpdateLinkResponse failed(Error error) {
-    return builder().error(error).updatedLink(null).build();
-}
+    public static UpdateLinkResponse failed(Status error) {
+        return builder().status(error).updatedLink(null).build();
+    }
 }
 

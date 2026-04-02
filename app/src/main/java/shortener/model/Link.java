@@ -15,8 +15,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.JoinColumn;
 import lombok.Builder;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.OffsetDateTime;
 
@@ -28,7 +29,8 @@ import org.springframework.data.annotation.CreatedDate;
 @Table(name = "links", indexes = {
     @Index(name = "idx_short_code_created", columnList = "shortened, created_at")
 })
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

@@ -4,27 +4,23 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import shortener.controller.dto.Status;
 
 @Builder
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateLinkResponse {
-    private Error error;
+    private Status status;
 
     private long createdLinkId;
     private String shortened;
 
-    public enum Error {
-        ok,
-        invalidOriginalLink,
-    }
-
     public static CreateLinkResponse success(long createdLinkId, String shortened) {
-        return builder().error(Error.ok).createdLinkId(createdLinkId).shortened(shortened).build();
+        return builder().status(Status.ok).createdLinkId(createdLinkId).shortened(shortened).build();
     }
 
-    public static CreateLinkResponse failed(Error error) {
-        return builder().error(error).createdLinkId(-1L).shortened(null).build();
+    public static CreateLinkResponse failed(Status error) {
+        return builder().status(error).createdLinkId(-1L).shortened(null).build();
     }
 }

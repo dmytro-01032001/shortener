@@ -1,12 +1,12 @@
 package shortener.auth;
 
+import shortener.auth.dto.Status;
 import shortener.auth.dto.login.LoginRequest;
 import shortener.auth.dto.login.LoginResponse;
 import shortener.auth.dto.registration.RegistrationRequest;
 import shortener.auth.dto.registration.RegistrationResponse;
 import shortener.security.JwtUtil;
 import shortener.model.User;
-import shortener.repository.UserRepository;
 import shortener.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,11 +14,11 @@ import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
-    private static final int MAX_PASSWORD_LENGTH = 255;
     private static final int MAX_NAME_LENGTH = 100;
 
     private final UserService userService;
@@ -29,10 +29,14 @@ public class AuthService {
         User existingUser = userService.findByUsername(request.getName());
 
         if (Objects.nonNull(existingUser)) {
-            return RegistrationResponse.failed(RegistrationResponse.Error.userAlreadyExists);
+            return RegistrationResponse.failed(Status.userAlreadyExists);
         }
 
-        Optional<RegistrationResponse.Error> validationError = validateRegistrationFields(request);
+        Optional<Status> validationError = validateFields(
+            request,
+            RegistrationRequest::getName,
+            RegistrationRequest::getPassword
+        );
 
         if (validationError.isPresent()) {
             return RegistrationResponse.failed(validationError.get());
@@ -50,7 +54,11 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request) {
-        Optional<LoginResponse.Error> validationError = validateLoginFields(request);
+        Optional<Status> validationError = validateFields(
+            request,
+            LoginRequest::getName,
+            LoginRequest::getPassword
+        );
 
         if (validationError.isPresent()) {
             return LoginResponse.failed(validationError.get());
@@ -59,11 +67,11 @@ public class AuthService {
         User user = userService.findByUsername(request.getName());
         
         if (Objects.isNull(user)) {
-            return LoginResponse.failed(LoginResponse.Error.invalidName);
+            return LoginResponse.failed(Status.invalidName);
         }
         
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            return LoginResponse.failed(LoginResponse.Error.invalidPassword);
+            return LoginResponse.failed(Status.invalidPassword);
         }
         
         String authToken = jwtUtil.generateToken(request.getName());
@@ -71,25 +79,20 @@ public class AuthService {
         return LoginResponse.success(authToken);
     }
 
-    private Optional<RegistrationResponse.Error> validateRegistrationFields(RegistrationRequest request) {
-        if (Objects.isNull(request.getPassword()) || request.getPassword().length() > MAX_PASSWORD_LENGTH) {
-            return Optional.of(RegistrationResponse.Error.invalidPassword);
+    private <T> Optional<Status>  validateFields(
+        T request,
+        Function<T, String> nameExtractor,
+        Function<T, String> passExtractor
+    ) {
+        String password = passExtractor.apply(request);
+        String name = nameExtractor.apply(request);
+
+        if (!PasswordValidator.isValid(password)) {
+            return Optional.of(Status.invalidPassword);
         }
 
-        if (Objects.isNull(request.getName()) || request.getName().length() > MAX_NAME_LENGTH) {
-            return Optional.of(RegistrationResponse.Error.invalidName);
-        }
-
-        return Optional.empty();
-    }
-
-    private Optional<LoginResponse.Error> validateLoginFields(LoginRequest request) {
-        if (Objects.isNull(request.getName()) || request.getName().length() > MAX_NAME_LENGTH) {
-            return Optional.of(LoginResponse.Error.invalidName);
-        }
-
-        if (Objects.isNull(request.getPassword()) || request.getPassword().length() > MAX_PASSWORD_LENGTH) {
-            return Optional.of(LoginResponse.Error.invalidPassword);
+        if (Objects.isNull(name) || name.length() > MAX_NAME_LENGTH ) {
+            return Optional.of(Status.invalidName);
         }
 
         return Optional.empty();

@@ -1,6 +1,7 @@
 package shortener.service;
 
 import shortener.model.User;
+import shortener.controller.dto.Status;
 import shortener.controller.dto.create.CreateLinkRequest;
 import shortener.controller.dto.create.CreateLinkResponse;
 import shortener.controller.dto.delete.DeleteLinkResponse;
@@ -11,19 +12,22 @@ import shortener.model.Link;
 import shortener.repository.LinkRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.OffsetDateTime;
 
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LinkService {
@@ -32,7 +36,11 @@ public class LinkService {
     private final LinkRepository repository;
 
     public CreateLinkResponse create(String userId, CreateLinkRequest request) {
-        Optional<CreateLinkResponse.Error> validationError = validateCreateFields(request);
+        Optional<Status> validationError = validateFields(
+            request,
+            CreateLinkRequest::getOriginal,
+            CreateLinkRequest::getDaysToLive
+        );
 
         if (validationError.isPresent()) {
             return CreateLinkResponse.failed(validationError.get());
@@ -40,7 +48,7 @@ public class LinkService {
 
         User user = userService.findById(userId);
 
-        String shortUrl = UUID.randomUUID().toString().substring(0, 7);
+        String shortUrl = generateShortCode();
 
         Integer daysToLive = request.getDaysToLive() != null 
                          ? request.getDaysToLive() 
@@ -58,17 +66,21 @@ public class LinkService {
         return CreateLinkResponse.success(createdLink.getId(), createdLink.getShortened());
     }
 
-    public GetUserLinksResponse getUserLinks(String userId) {
-        List<Link> userLinks = repository.getUserLinks(userId);
+    private boolean daysToLiveNotValid(Integer dtl) {
+        return dtl < 1;
+    }
+
+    public GetUserLinksResponse getUserLinks(String userId, boolean all) {
+        List<Link> userLinks = all ? repository.getAllUserLinks(userId) : repository.getUserLinks(userId);
 
         return GetUserLinksResponse.success(userLinks);
     }
 
-    public UpdateLinkResponse update(String userId, UpdateLinkRequest request) {
-        Optional<Link> optionalLink = repository.findById(request.getId());
+    public UpdateLinkResponse update(String userId, Long id, UpdateLinkRequest request) {
+        Optional<Link> optionalLink = repository.findById(id);
 
         if (optionalLink.isEmpty()) {
-            return UpdateLinkResponse.failed(UpdateLinkResponse.Error.invalidLinkId);
+            return UpdateLinkResponse.failed(Status.invalidLinkId);
         }
 
         Link link = optionalLink.get();
@@ -76,10 +88,14 @@ public class LinkService {
         boolean isNotUserLink = isNotUserLink(userId, link);
 
         if (isNotUserLink) {
-            return UpdateLinkResponse.failed(UpdateLinkResponse.Error.insufficientPrivileges);
+            return UpdateLinkResponse.failed(Status.insufficientPrivileges);
         }
 
-        Optional<UpdateLinkResponse.Error> validationError = validateUpdateFields(request);
+        Optional<Status> validationError = validateFields(
+            request,
+            UpdateLinkRequest::getOriginal,
+            UpdateLinkRequest::getDaysToLive
+        );
 
         if (validationError.isPresent()) {
             return UpdateLinkResponse.failed(validationError.get());
@@ -115,28 +131,37 @@ public class LinkService {
         return DeleteLinkResponse.success();
     }
 
-    private Optional<CreateLinkResponse.Error> validateCreateFields(CreateLinkRequest request) {
-        try {
-            URI uri = new URI(request.getOriginal());
-            if (uri.getScheme() != null && uri.getHost() != null) {
-                return Optional.empty();
+    private String generateShortCode() {
+        String shortCode;
+        while (true) {
+            shortCode = UUID.randomUUID().toString().substring(0, 7);
+            Optional<Link> link = repository.findByShortCode(shortCode);
+            if (link.isEmpty()) {
+                return shortCode;
             }
-        } catch (URISyntaxException e) {
-            return Optional.of(CreateLinkResponse.Error.invalidOriginalLink);
         }
-        return Optional.of(CreateLinkResponse.Error.invalidOriginalLink);
     }
 
-    private Optional<UpdateLinkResponse.Error> validateUpdateFields(UpdateLinkRequest request) {
+    private <T> Optional<Status>  validateFields(
+        T request,
+        Function<T, String> originalUrlExtractor,
+        Function<T, Integer> daysToLiveExtractor
+    ) {
+        Integer dtl = daysToLiveExtractor.apply(request);
+
         try {
-            URI uri = new URI(request.getOriginal());
-            if (uri.getScheme() != null && uri.getHost() != null) {
-                return Optional.empty();
+            URI uri = new URI(originalUrlExtractor.apply(request));
+            if (uri.getScheme() == null || uri.getHost() == null) {
+                return Optional.of(Status.invalidOriginalLink);
             }
         } catch (URISyntaxException e) {
-            return Optional.of(UpdateLinkResponse.Error.invalidOriginalLink);
+            return Optional.of(Status.invalidOriginalLink);
         }
-        return Optional.of(UpdateLinkResponse.Error.invalidOriginalLink);
+        if (dtl != null && daysToLiveNotValid(dtl)) {
+            return Optional.of(Status.invalidDaysToExpire);
+        }
+
+        return Optional.empty();
     }
 
     private boolean isNotUserLink(String userId, Link link) {
@@ -147,7 +172,7 @@ public class LinkService {
     public void removeExpiredLinks() {
         OffsetDateTime now = OffsetDateTime.now();
         repository.deleteExpired(now);
-        System.out.println("Cleaning is done fr time: " + now);
+        log.info("Cleaning is done for time: " + now);
     }
 }
 
