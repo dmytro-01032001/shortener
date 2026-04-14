@@ -20,3 +20,6 @@ To run locally:
 
 # Run tests
 `./gradlew test`
+
+# CI
+Create a pull request and github will run test automatically.
